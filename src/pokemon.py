@@ -10,6 +10,10 @@ choose_p_iretation = 0
 p_poke = ""
 e_poke = ""
 
+max_player_poke_health = 100
+current_player_poke_health = 100
+max_enemy_poke_health = 100
+current_enemy_poke_health = 100
 
 # colors
 color_green = "\x1b[92m"
@@ -20,31 +24,78 @@ color_orange = "\x1b[38;5;202m"
 color_purple = "\x1b[38;5;93m"
 color_default = "\x1b[0m"
 
-
-
-
 os.system("cls")
 
 class Pokemon_Attributes:
-    def __init__(self, name, type, attack, defense, moves, hp = 100):
+    def __init__(self, name, type, attack, defense, moves):
         self.name = name
         self.type = type
         self.attack = attack
         self.defense = defense
         self.moves = moves
-        self.hp = hp
-    
-    def is_alive(self):
-        return self.hp > 0
+
 
 def delayed_print(s):
     for c in s:
         sys.stdout.write(c)
         sys.stdout.flush()
-        time.sleep(0.03)
+        time.sleep(0.01)
+
+def show_healths():
+    global p_poke
+    global e_poke
+    global max_player_poke_health 
+    global current_player_poke_health
+    global max_enemy_poke_health 
+    global current_enemy_poke_health
+
+
+    current_player_poke_health = max(current_player_poke_health, 0)
+    current_enemy_poke_health = max(current_enemy_poke_health, 0)
+
+    # display
+    bars = 20
+    remaining_health_symbol = "█"
+    lost_health_symbol = "_"
+
+    # health color update
+    if current_player_poke_health <= 0:
+        health_color = color_default
+    elif current_player_poke_health < 30:
+        health_color = color_red
+    elif 100 > current_player_poke_health >= 30:
+        health_color = color_yellow
+    elif current_player_poke_health == max_player_poke_health:
+        health_color = color_green
+
+    if current_enemy_poke_health <= 0:
+        enemy_health_color = color_default
+    elif current_enemy_poke_health < 30:
+        enemy_health_color = color_red
+    elif 100 > current_enemy_poke_health >= 30:
+        enemy_health_color = color_yellow
+    elif current_enemy_poke_health == max_enemy_poke_health:
+        enemy_health_color = color_green
+    
+    
+
+    # bar update
+    remaining_health_bars = round(current_player_poke_health / max_player_poke_health * bars)
+    lost_health_bars = bars - remaining_health_bars
+    remaining_enemy_health_bars = round(current_enemy_poke_health / max_enemy_poke_health * bars)
+    lost_enemy_health_bars = bars - remaining_enemy_health_bars
+
+    # printing stats
+    delayed_print(f"\x1b[s\x1b[{1};{0}H\x1b[K|{p_poke.name} Health: {current_player_poke_health} / {max_player_poke_health}\t"
+        f"{health_color}{remaining_health_bars * remaining_health_symbol}"
+          f"{lost_health_bars * lost_health_symbol}{color_default}|"
+          f"\t|{e_poke.name} Health: {current_enemy_poke_health} / {max_enemy_poke_health}\t"
+        f"{enemy_health_color}{remaining_enemy_health_bars * remaining_health_symbol}"
+          f"{lost_enemy_health_bars * lost_health_symbol}{color_default}|\x1b[K\x1b[u\n")
+
 
 def damage_calculator(attacker, defender, move_name):
-    damage = attacker.attack * attacker.move[move_name] // defender.defense
+    damage = attacker.attack * attacker.moves[move_name] // defender.defense
     return damage
 
 
@@ -65,7 +116,6 @@ def enemy_chooses_pokemon():
 
 enemy_chooses_pokemon()
 
-
 def choose_pokemon():
     global choose_p_iretation
     delayed_print(f"\x1b[s\x1b[{1};{0}HChoose your pokemons!")
@@ -74,7 +124,7 @@ def choose_pokemon():
     while True:
         try:
             a = int(input("\n> "))
-            if a in range(0,len(pokemons)):
+            if a in range(0, len(pokemons)):
                 delayed_print(f"\nYou chosed: {pokemons[a].name}")
                 player_pokes.append(pokemons[a])
                 pokemons.pop(a)
@@ -102,8 +152,8 @@ def player_deploying_pokemon():
     while True:
         try:
             a = int(input("\n> "))
-            if a in range(0,len(player_pokes)):
-                delayed_print(f"\n{player_pokes[a].name} is now entering the arena!")
+            if a in range(0, len(player_pokes)):
+                delayed_print(f"\n{player_pokes[a].name} is now entering the arena!\x1b[u\x1b[J")
                 p_poke = player_pokes[a]
                 break
             else:
@@ -114,13 +164,37 @@ def player_deploying_pokemon():
 player_deploying_pokemon()
 
 
+def battle(player, enemy):
+    global current_player_poke_health
+    global current_enemy_poke_health
+    show_healths()
 
-def battle(p1, p2):
-    turn = 1
-    while p1.is_alive() and p2.is_alive():
-        attacker = p1 if turn % 2 == 1 else p2
-        defender = p2 if turn % 2 == 1 else p1
+    while current_player_poke_health > 0 and current_enemy_poke_health > 0:
 
-        print(f"Its Player's turn! Choose a move.")
+        delayed_print("\nIts Player's turn! Choose a move.")
+        player_poke_moves = list(p_poke.moves.keys())
+        for i,move in enumerate(player_poke_moves):
+            delayed_print(f"\n{i}. {move}")
+        while True:
+            try:
+                a = int(input("\n> "))
+                if a in range(0, len(player_poke_moves)):
+                    move_name = player_poke_moves[a]
+                    delayed_print(f"\n{player.name} used {move_name}")
+                    break
+                else:
+                    delayed_print("\x1b[A\x1b[2K\x1b[A")
+            except:
+                delayed_print("\x1b[A\x1b[2K\x1b[A")
+        
+        take_damage = damage_calculator(player, enemy, move_name)
+        current_enemy_poke_health -= take_damage
+        show_healths()
+        # break
+    
+    delayed_print("")
+        
 
-        # for i in enumerate(player_pokes)
+battle(p_poke, e_poke)
+
+
