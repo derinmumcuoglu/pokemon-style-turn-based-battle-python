@@ -10,6 +10,7 @@ choose_p_iretation = 0
 p_poke = ""
 e_poke = ""
 
+
 max_player_poke_health = 100
 current_player_poke_health = 100
 max_enemy_poke_health = 100
@@ -48,7 +49,6 @@ def show_healths():
     global current_player_poke_health
     global max_enemy_poke_health 
     global current_enemy_poke_health
-
 
     current_player_poke_health = max(current_player_poke_health, 0)
     current_enemy_poke_health = max(current_enemy_poke_health, 0)
@@ -100,9 +100,9 @@ def damage_calculator(attacker, defender, move_name):
 
 
 pokemons = [
-    Pokemon_Attributes(f"{color_red}Charmander{color_default}", "Fire", 20, 15, {"Scratch": 8, "Ember": 12}),
-    Pokemon_Attributes(f"{color_green}Bulbasaur{color_default}", "Grass", 15, 20, {"Tackle": 10, "Vine Whip": 10}),
-    Pokemon_Attributes(f"{color_blue}Squirtle{color_default}", "Water", 18, 17, {"Bubble": "Bubble", "Water Gun": 15})
+    Pokemon_Attributes(f"{color_red}Charmander{color_default}", "Fire", 20, 15, {"Scratch": 8, f"{color_red}Ember{color_default}": 12}),
+    Pokemon_Attributes(f"{color_green}Bulbasaur{color_default}", "Grass", 15, 20, {"Tackle": 10, f"{color_green}Vine Whip{color_default}": 10}),
+    Pokemon_Attributes(f"{color_blue}Squirtle{color_default}", "Water", 18, 17, {"Bubble": "Bubble", f"{color_blue}Water Gun{color_default}": 15})
 ]
 
 def enemy_chooses_pokemon():
@@ -112,9 +112,10 @@ def enemy_chooses_pokemon():
         enemy_pokes.append(pokemons[x])
     z = random.randint(0, len(enemy_pokes)-1)
     e_poke = enemy_pokes[z]
+    delayed_print(f"\nEnemy's {e_poke.name} is coming for the battle!\x1b[u\x1b[J")
 
 
-enemy_chooses_pokemon()
+
 
 def choose_pokemon():
     global choose_p_iretation
@@ -153,8 +154,9 @@ def player_deploying_pokemon():
         try:
             a = int(input("\n> "))
             if a in range(0, len(player_pokes)):
-                delayed_print(f"\n{player_pokes[a].name} is now entering the arena!\x1b[u\x1b[J")
+                delayed_print(f"\n{player_pokes[a].name} is now entering the arena!")
                 p_poke = player_pokes[a]
+                enemy_chooses_pokemon()
                 break
             else:
                 delayed_print("\x1b[A\x1b[2K\x1b[A")
@@ -163,38 +165,54 @@ def player_deploying_pokemon():
 
 player_deploying_pokemon()
 
-
-def battle(player, enemy):
+def player_desicion():
     global current_player_poke_health
     global current_enemy_poke_health
-    show_healths()
+    global p_poke
+    global e_poke
 
-    while current_player_poke_health > 0 and current_enemy_poke_health > 0:
-
-        delayed_print("\nIts Player's turn! Choose a move.")
-        player_poke_moves = list(p_poke.moves.keys())
-        for i,move in enumerate(player_poke_moves):
-            delayed_print(f"\n{i}. {move}")
-        while True:
-            try:
-                a = int(input("\n> "))
-                if a in range(0, len(player_poke_moves)):
-                    move_name = player_poke_moves[a]
-                    delayed_print(f"\n{player.name} used {move_name}")
-                    break
-                else:
-                    delayed_print("\x1b[A\x1b[2K\x1b[A")
-            except:
-                delayed_print("\x1b[A\x1b[2K\x1b[A")
-        
-        take_damage = damage_calculator(player, enemy, move_name)
-        current_enemy_poke_health -= take_damage
-        show_healths()
-        # break
+    delayed_print("\nIts Player's turn! Choose a move.")
     
-    delayed_print("")
-        
+    poke_items = p_poke.moves.items()
+    poke_moves = list(p_poke.moves.keys())
+    i = 0
+    for move,move_damage in poke_items:
+        delayed_print(f"\n{i}. {move}, Move damage: {move_damage}")
+        i += 1
 
-battle(p_poke, e_poke)
+    while True:
+        try:
+            a = int(input("\n> "))
+            if a in range(0, len(poke_moves)):
+                move_name = poke_moves[a]
+                delayed_print(f"\nPlayer's {p_poke.name} used {move_name}")
+                break
+            else:
+                delayed_print("\x1b[A\x1b[2K\x1b[A")
+        except:
+            delayed_print("\x1b[A\x1b[2K\x1b[A")
+    
+    take_damage = damage_calculator(p_poke, e_poke, move_name)
+    current_enemy_poke_health -= take_damage
 
+def enemy_desicion():
+    global current_player_poke_health
+    global current_enemy_poke_health
+    global p_poke
+    global e_poke
 
+    delayed_print("\nIts Enemy's turn!")
+    poke_moves = list(e_poke.moves.keys())
+    c = random.randint(0, len(poke_moves)-1)
+    move_name = poke_moves[c]
+    delayed_print(f"\nEnemy's {e_poke.name} used {move_name}")
+    take_damage = damage_calculator(e_poke, p_poke, move_name)
+    current_player_poke_health -= take_damage
+
+show_healths()
+
+while current_player_poke_health > 0 and current_enemy_poke_health > 0:
+   player_desicion()
+   show_healths()
+   enemy_desicion()
+   show_healths()
