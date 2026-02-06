@@ -9,7 +9,11 @@ enemy_pokes = []
 choose_p_iretation = 0
 p_poke = ""
 e_poke = ""
-
+TURN_ENEMY = 0
+TURN_PLAYER = 1
+current_turn = TURN_PLAYER
+skip_turn = None
+player_cant_use_bubble_second_time = False
 
 max_player_poke_health = 100
 current_player_poke_health = 100
@@ -94,6 +98,25 @@ def show_healths():
           f"{lost_enemy_health_bars * lost_health_symbol}{color_default}|\x1b[K\x1b[u\n")
 
 
+def player_special_moves(player_special):
+    global skip_turn
+    global player_cant_use_bubble_second_time 
+    global current_turn
+
+    if player_special == "Bubble_attack":
+        if not skip_turn == TURN_ENEMY and player_cant_use_bubble_second_time == False:
+            delayed_print("\nPlayer's Squirtle used Bubble! Enemy is trapped inside the bubble\n")
+            player_cant_use_bubble_second_time = True
+            skip_turn = TURN_ENEMY
+        elif player_cant_use_bubble_second_time == True:
+            delayed_print("\nEnemy is already inside the bubble. Nothing happens.")
+            skip_turn = None
+            return None
+
+    player_desicion()
+
+
+
 def damage_calculator(attacker, defender, move_name):
     damage = attacker.attack * attacker.moves[move_name] // defender.defense
     return damage
@@ -102,7 +125,7 @@ def damage_calculator(attacker, defender, move_name):
 pokemons = [
     Pokemon_Attributes(f"{color_red}Charmander{color_default}", "Fire", 20, 15, {"Scratch": 8, f"{color_red}Ember{color_default}": 12}),
     Pokemon_Attributes(f"{color_green}Bulbasaur{color_default}", "Grass", 15, 20, {"Tackle": 10, f"{color_green}Vine Whip{color_default}": 10}),
-    Pokemon_Attributes(f"{color_blue}Squirtle{color_default}", "Water", 18, 17, {"Bubble": "Bubble", f"{color_blue}Water Gun{color_default}": 15})
+    Pokemon_Attributes(f"{color_blue}Squirtle{color_default}", "Water", 18, 17, {"Bubble": "Bubble_attack", f"{color_blue}Water Gun{color_default}": 15})
 ]
 
 def enemy_chooses_pokemon():
@@ -175,25 +198,36 @@ def player_desicion():
     
     poke_items = p_poke.moves.items()
     poke_moves = list(p_poke.moves.keys())
+    poke_values = list(p_poke.moves.values())
     i = 0
     for move,move_damage in poke_items:
-        delayed_print(f"\n{i}. {move}, Move damage: {move_damage}")
-        i += 1
+        if isinstance(move_damage, int):
+            delayed_print(f"\n{i}. {move}, Move damage: {move_damage}")
+            i += 1
+        elif isinstance(move_damage, str):
+            if move == "Bubble":
+                delayed_print(f"\n{i}. {move}, Trap the enemy inside bubble for 1 turn.")
+                i += 1
 
     while True:
         try:
             a = int(input("\n> "))
             if a in range(0, len(poke_moves)):
                 move_name = poke_moves[a]
-                delayed_print(f"\nPlayer's {p_poke.name} used {move_name}")
+                speacial_move_name = poke_values[a]
                 break
             else:
                 delayed_print("\x1b[A\x1b[2K\x1b[A")
         except:
             delayed_print("\x1b[A\x1b[2K\x1b[A")
     
-    take_damage = damage_calculator(p_poke, e_poke, move_name)
-    current_enemy_poke_health -= take_damage
+    if isinstance(speacial_move_name, str):
+        player_special_moves(speacial_move_name)
+    
+    else:
+        take_damage = damage_calculator(p_poke, e_poke, move_name)
+        delayed_print(f"\nPlayer's {p_poke.name} used {move_name}")
+        current_enemy_poke_health -= take_damage
 
 def enemy_desicion():
     global current_player_poke_health
@@ -212,7 +246,36 @@ def enemy_desicion():
 show_healths()
 
 while current_player_poke_health > 0 and current_enemy_poke_health > 0:
-   player_desicion()
-   show_healths()
-   enemy_desicion()
-   show_healths()
+
+    if current_turn == TURN_PLAYER:
+       player_desicion()
+       show_healths()
+       current_turn = TURN_ENEMY
+
+    elif current_turn == TURN_ENEMY:
+       enemy_desicion()
+       show_healths()
+       player_cant_use_bubble_second_time = False
+       current_turn = TURN_PLAYER
+
+       while True:
+             try:
+                 a = input("Write (>) to continue. ")
+                 if a == ">":
+                     os.system("cls")
+                     show_healths()
+                     break
+                 else:
+                     print("\x1b[1A\x1b[2K\x1b[1A")
+             except ValueError:
+                 print("\x1b[1A\x1b[2K\x1b[1A")
+
+    if skip_turn == TURN_ENEMY:
+        delayed_print("\nEnemy's turn is skipped!\n")
+        skip_turn = None
+        current_turn = TURN_PLAYER
+
+    elif skip_turn == TURN_PLAYER:
+        delayed_print("\PLayer's turn is skipped!\n")
+        skip_turn = None
+        current_turn = TURN_ENEMY
