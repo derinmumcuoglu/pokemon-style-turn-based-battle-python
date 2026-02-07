@@ -26,6 +26,7 @@ color_green = "\x1b[92m"
 color_yellow = "\x1b[33m"
 color_red = "\x1b[91m"
 color_blue = "\x1b[34m"
+color_light_blue = "\x1b[38;5;159m"
 color_orange = "\x1b[38;5;202m"
 color_purple = "\x1b[38;5;93m"
 color_default = "\x1b[0m"
@@ -133,13 +134,21 @@ def enemy_special_moves(enemy_special):
 
 def damage_calculator(attacker, defender, move_name):
     multiplier = 1
+    critical = 1
+    randomness = random.uniform(0.85,1)
+    miss_chance = random.randint(0,9)
+    critical_chance = random.randint(0,23)
+
+    if miss_chance == 0:
+        delayed_print(f"\n{attacker.name} missed!")
+        multiplier *= 0
 
     if move_name == "\x1b[91mEmber\x1b[0m" and defender.type == "Grass":
-        multiplier *= 2
+        multiplier *= 1.5
     if move_name == "\x1b[92mVine Whip\x1b[0m" and defender.type == "Water":
-        multiplier *= 2
+        multiplier *= 1.5
     if move_name == "\x1b[34mWater Gun\x1b[0m" and defender.type == "Fire":
-        multiplier *= 2
+        multiplier *= 1.5
     
     if move_name == "\x1b[91mEmber\x1b[0m" and defender.type == "Water":
         multiplier *= 0.75
@@ -149,23 +158,31 @@ def damage_calculator(attacker, defender, move_name):
         multiplier *= 0.75
 
     #STAB
-    # if multiplier == 2:
+    # if multiplier == 1.5:
     #     if move_name == "\x1b[91mEmber\x1b[0m" and attacker.type == "Fire":
     #         multiplier *= 1.5
     #     if move_name == "\x1b[92mVine Whip\x1b[0m" and attacker.type == "Grass":
     #         multiplier *= 1.5
     #     if move_name == "\x1b[34mWater Gun\x1b[0m" and attacker.type == "Water":
     #         multiplier *= 1.5
-        
+    
+    if critical_chance == 0:
+        critical *= 1.5
+        delayed_print(f"\n{color_red}Its a critical hit!{color_default}")
 
-    print(multiplier)
-    damage = attacker.attack * attacker.moves[move_name] * multiplier // defender.defense
+    if multiplier == 0.75:
+        delayed_print(f"\n{color_light_blue}Its not very effective.{color_default}")
+
+    if multiplier == 1.5:
+        delayed_print(f"\n{color_yellow}Its super effective!{color_default}")
+
+    damage = attacker.attack * attacker.moves[move_name] * multiplier * critical * randomness // defender.defense
     return damage
 
 
 pokemons = [
-    Pokemon_Attributes(f"{color_red}Charmander{color_default}", "Fire", 20, 15, {"Scratch": 8, f"{color_red}Ember{color_default}": 12}),
-    Pokemon_Attributes(f"{color_green}Bulbasaur{color_default}", "Grass", 15, 20, {"Tackle": 10, f"{color_green}Vine Whip{color_default}": 10}),
+    Pokemon_Attributes(f"{color_red}Charmander{color_default}", "Fire", 20, 15, {"Scratch": 15, f"{color_red}Ember{color_default}": 12}),
+    Pokemon_Attributes(f"{color_green}Bulbasaur{color_default}", "Grass", 15, 20, {"Tackle": 15, f"{color_green}Vine Whip{color_default}": 10}),
     Pokemon_Attributes(f"{color_blue}Squirtle{color_default}", "Water", 18, 17, {"Bubble": "Bubble_attack", f"{color_blue}Water Gun{color_default}": 15})
 ]
 
@@ -266,8 +283,8 @@ def player_desicion():
         player_special_moves(speacial_move_name)
     
     else:
-        take_damage = damage_calculator(p_poke, e_poke, move_name)
         delayed_print(f"\nPlayer's {p_poke.name} used {move_name}")
+        take_damage = damage_calculator(p_poke, e_poke, move_name)
         current_enemy_poke_health -= take_damage
 
 def enemy_desicion():
@@ -283,13 +300,12 @@ def enemy_desicion():
     move_name = poke_moves[c]
     speacial_move_name = poke_values[c]
     if isinstance(speacial_move_name, str):
-        
         enemy_special_moves(speacial_move_name)
 
-    else:    
-        take_damage = damage_calculator(e_poke, p_poke, move_name)
+    else:
         delayed_print("\nIts Enemy's turn!")
         delayed_print(f"\nEnemy's {e_poke.name} used {move_name}")
+        take_damage = damage_calculator(e_poke, p_poke, move_name)
         current_player_poke_health -= take_damage
 
 show_healths()
