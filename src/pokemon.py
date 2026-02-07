@@ -14,6 +14,7 @@ TURN_PLAYER = 1
 current_turn = TURN_PLAYER
 skip_turn = None
 player_cant_use_bubble_second_time = False
+enemy_cant_use_buble_second_time = False
 
 max_player_poke_health = 100
 current_player_poke_health = 100
@@ -101,7 +102,6 @@ def show_healths():
 def player_special_moves(player_special):
     global skip_turn
     global player_cant_use_bubble_second_time 
-    global current_turn
 
     if player_special == "Bubble_attack":
         if not skip_turn == TURN_ENEMY and player_cant_use_bubble_second_time == False:
@@ -110,10 +110,24 @@ def player_special_moves(player_special):
             skip_turn = TURN_ENEMY
         elif player_cant_use_bubble_second_time == True:
             delayed_print("\nEnemy is already inside the bubble. Nothing happens.")
-            skip_turn = None
             return None
 
     player_desicion()
+
+def enemy_special_moves(enemy_special):
+    global skip_turn
+    global enemy_cant_use_buble_second_time
+
+    if enemy_special == "Bubble_attack":
+        if not skip_turn == TURN_PLAYER and enemy_cant_use_buble_second_time == False:
+            delayed_print("\nIts Enemy's turn!")
+            delayed_print("\nEnemy's Squirtle used Bubble! Player is trapped inside the bubble\n")
+            enemy_cant_use_buble_second_time = True
+            skip_turn = TURN_PLAYER
+
+            
+    enemy_desicion()
+    
 
 
 
@@ -235,13 +249,21 @@ def enemy_desicion():
     global p_poke
     global e_poke
 
-    delayed_print("\nIts Enemy's turn!")
+    
     poke_moves = list(e_poke.moves.keys())
+    poke_values = list(e_poke.moves.values())
     c = random.randint(0, len(poke_moves)-1)
     move_name = poke_moves[c]
-    delayed_print(f"\nEnemy's {e_poke.name} used {move_name}")
-    take_damage = damage_calculator(e_poke, p_poke, move_name)
-    current_player_poke_health -= take_damage
+    speacial_move_name = poke_values[c]
+    if isinstance(speacial_move_name, str):
+        
+        enemy_special_moves(speacial_move_name)
+
+    else:    
+        take_damage = damage_calculator(e_poke, p_poke, move_name)
+        delayed_print("\nIts Enemy's turn!")
+        delayed_print(f"\nEnemy's {e_poke.name} used {move_name}")
+        current_player_poke_health -= take_damage
 
 show_healths()
 
@@ -256,6 +278,7 @@ while current_player_poke_health > 0 and current_enemy_poke_health > 0:
        enemy_desicion()
        show_healths()
        player_cant_use_bubble_second_time = False
+       enemy_cant_use_buble_second_time = False
        current_turn = TURN_PLAYER
 
        while True:
@@ -273,9 +296,11 @@ while current_player_poke_health > 0 and current_enemy_poke_health > 0:
     if skip_turn == TURN_ENEMY:
         delayed_print("\nEnemy's turn is skipped!\n")
         skip_turn = None
+        player_cant_use_buble_second_time = True
         current_turn = TURN_PLAYER
 
     elif skip_turn == TURN_PLAYER:
-        delayed_print("\PLayer's turn is skipped!\n")
+        delayed_print("\nPLayer's turn is skipped!\n")
         skip_turn = None
+        enemy_cant_use_buble_second_time = True
         current_turn = TURN_ENEMY
