@@ -132,7 +132,34 @@ def enemy_special_moves(enemy_special):
 
 
 def damage_calculator(attacker, defender, move_name):
-    damage = attacker.attack * attacker.moves[move_name] // defender.defense
+    multiplier = 1
+
+    if move_name == "\x1b[91mEmber\x1b[0m" and defender.type == "Grass":
+        multiplier *= 2
+    if move_name == "\x1b[92mVine Whip\x1b[0m" and defender.type == "Water":
+        multiplier *= 2
+    if move_name == "\x1b[34mWater Gun\x1b[0m" and defender.type == "Fire":
+        multiplier *= 2
+    
+    if move_name == "\x1b[91mEmber\x1b[0m" and defender.type == "Water":
+        multiplier *= 0.75
+    if move_name == "\x1b[92mVine Whip\x1b[0m" and defender.type == "Fire":
+        multiplier *= 0.75
+    if move_name == "\x1b[34mWater Gun\x1b[0m" and defender.type == "Grass":
+        multiplier *= 0.75
+
+    #STAB
+    # if multiplier == 2:
+    #     if move_name == "\x1b[91mEmber\x1b[0m" and attacker.type == "Fire":
+    #         multiplier *= 1.5
+    #     if move_name == "\x1b[92mVine Whip\x1b[0m" and attacker.type == "Grass":
+    #         multiplier *= 1.5
+    #     if move_name == "\x1b[34mWater Gun\x1b[0m" and attacker.type == "Water":
+    #         multiplier *= 1.5
+        
+
+    print(multiplier)
+    damage = attacker.attack * attacker.moves[move_name] * multiplier // defender.defense
     return damage
 
 
