@@ -16,9 +16,7 @@ skip_turn = None
 player_cant_use_bubble_second_time = False
 enemy_cant_use_buble_second_time = False
 
-max_player_poke_health = 100
 current_player_poke_health = 100
-max_enemy_poke_health = 100
 current_enemy_poke_health = 100
 
 # colors
@@ -34,27 +32,28 @@ color_default = "\x1b[0m"
 os.system("cls")
 
 class Pokemon_Attributes:
-    def __init__(self, name, type, attack, defense, moves):
+    def __init__(self, name, type, attack, defense, moves, hp = 100):
         self.name = name
         self.type = type
         self.attack = attack
         self.defense = defense
         self.moves = moves
+        self.hp = hp
 
 
 def delayed_print(s):
     for c in s:
         sys.stdout.write(c)
         sys.stdout.flush()
-        time.sleep(0.01)
+        # time.sleep(0.01)
 
 def show_healths():
     global p_poke
     global e_poke
-    global max_player_poke_health 
     global current_player_poke_health
-    global max_enemy_poke_health 
     global current_enemy_poke_health
+    max_enemy_poke_health = 100
+    max_player_poke_health = 100
 
     current_player_poke_health = max(current_player_poke_health, 0)
     current_enemy_poke_health = max(current_enemy_poke_health, 0)
@@ -98,6 +97,10 @@ def show_healths():
           f"\t|{e_poke.name} Health: {current_enemy_poke_health} / {max_enemy_poke_health}\t"
         f"{enemy_health_color}{remaining_enemy_health_bars * remaining_health_symbol}"
           f"{lost_enemy_health_bars * lost_health_symbol}{color_default}|\x1b[K\x1b[u\n")
+
+
+# def player_switch_poke():
+#     pass
 
 
 def player_special_moves(player_special):
@@ -182,8 +185,8 @@ def damage_calculator(attacker, defender, move_name):
 
 pokemons = [
     Pokemon_Attributes(f"{color_red}Charmander{color_default}", "Fire", 20, 15, {"Scratch": 15, f"{color_red}Ember{color_default}": 12}),
-    Pokemon_Attributes(f"{color_green}Bulbasaur{color_default}", "Grass", 15, 20, {"Tackle": 15, f"{color_green}Vine Whip{color_default}": 10}),
-    Pokemon_Attributes(f"{color_blue}Squirtle{color_default}", "Water", 18, 17, {"Bubble": "Bubble_attack", f"{color_blue}Water Gun{color_default}": 15})
+    Pokemon_Attributes(f"{color_green}Bulbasaur{color_default}", "Grass", 15, 20, {"Tackle": 999, f"{color_green}Vine Whip{color_default}": 999}),
+    Pokemon_Attributes(f"{color_blue}Squirtle{color_default}", "Water", 18, 17, {"Bubble": "Bubble_attack", f"{color_blue}Water Gun{color_default}": 11})
 ]
 
 def enemy_chooses_pokemon():
@@ -194,7 +197,6 @@ def enemy_chooses_pokemon():
     z = random.randint(0, len(enemy_pokes)-1)
     e_poke = enemy_pokes[z]
     delayed_print(f"\nEnemy's {e_poke.name} is coming for the battle!\x1b[u\x1b[J")
-
 
 
 
@@ -228,15 +230,20 @@ choose_pokemon()
 
 def player_deploying_pokemon():
     global p_poke
+    global current_player_poke_health
+
     delayed_print("\x1b[AChoose a pokemon to deploy.")
-    for i,x in enumerate(player_pokes):
-            delayed_print(f"\n{i}. {player_pokes[i].name}")
+    for i,poke in enumerate(player_pokes):
+            if poke.hp < 0 or poke == p_poke:
+                continue
+            delayed_print(f"\n{i}. {player_pokes[i].name} Hp: {player_pokes[i].hp}")
     while True:
         try:
             a = int(input("\n> "))
             if a in range(0, len(player_pokes)):
                 delayed_print(f"\n{player_pokes[a].name} is now entering the arena!")
                 p_poke = player_pokes[a]
+                current_player_poke_health = p_poke.hp
                 enemy_chooses_pokemon()
                 break
             else:
@@ -252,8 +259,23 @@ def player_desicion():
     global p_poke
     global e_poke
 
-    delayed_print("\nIts Player's turn! Choose a move.")
-    
+    delayed_print("\nIts Player's turn! Choose move (1) Switch poke (2) ")
+    while True:
+       try:
+           b = int(input("\n> "))
+           if b in range(1,3):
+                if b == 1:
+                    break
+                elif b == 2:
+                    player_deploying_pokemon()
+                    show_healths()
+                    break
+           else:
+               delayed_print("\x1b[A\x1b[2K\x1b[A")
+       except:
+           delayed_print("\x1b[A\x1b[2K\x1b[A")
+
+
     poke_items = p_poke.moves.items()
     poke_moves = list(p_poke.moves.keys())
     poke_values = list(p_poke.moves.values())
@@ -286,6 +308,7 @@ def player_desicion():
         delayed_print(f"\nPlayer's {p_poke.name} used {move_name}")
         take_damage = damage_calculator(p_poke, e_poke, move_name)
         current_enemy_poke_health -= take_damage
+        e_poke.hp = current_enemy_poke_health
 
 def enemy_desicion():
     global current_player_poke_health
@@ -307,14 +330,34 @@ def enemy_desicion():
         delayed_print(f"\nEnemy's {e_poke.name} used {move_name}")
         take_damage = damage_calculator(e_poke, p_poke, move_name)
         current_player_poke_health -= take_damage
+        p_poke.hp = current_player_poke_health
 
 show_healths()
 
-while current_player_poke_health > 0 and current_enemy_poke_health > 0:
+
+def check_death():
+    global current_turn
+
+    if current_player_poke_health == 0:
+        delayed_print(f"\nPlayer's {p_poke.name} is fainted!\x1b[4B\x1b[F")
+        for poke in player_pokes:
+            p_poke_health_check = poke.hp
+            if p_poke_health_check > 0:
+                player_deploying_pokemon()
+                current_turn = TURN_PLAYER
+                return False
+        else:
+            delayed_print("\x1b[3APlayer has no pokemon left. Enemy wins!")
+            return True
+
+
+while True:
 
     if current_turn == TURN_PLAYER:
        player_desicion()
        show_healths()
+       if check_death() == True:
+           break
        current_turn = TURN_ENEMY
 
     elif current_turn == TURN_ENEMY:
@@ -322,11 +365,13 @@ while current_player_poke_health > 0 and current_enemy_poke_health > 0:
        show_healths()
        player_cant_use_bubble_second_time = False
        enemy_cant_use_buble_second_time = False
+       if check_death() == True:
+           break
        current_turn = TURN_PLAYER
 
        while True:
              try:
-                 a = input("Write (>) to continue. ")
+                 a = input("\nWrite (>) to continue. ")
                  if a == ">":
                      os.system("cls")
                      show_healths()
@@ -347,3 +392,4 @@ while current_player_poke_health > 0 and current_enemy_poke_health > 0:
         skip_turn = None
         enemy_cant_use_buble_second_time = True
         current_turn = TURN_ENEMY
+
