@@ -181,9 +181,9 @@ def damage_calculator(attacker, defender, move_name):
 
 
 pokemons = [
-    Pokemon_Attributes(f"{color_red}Charmander{color_default}", "Fire", 20, 15, {"Scratch": 15, f"{color_red}Ember{color_default}": 12}),
-    Pokemon_Attributes(f"{color_green}Bulbasaur{color_default}", "Grass", 15, 20, {"Tackle": 15, f"{color_green}Vine Whip{color_default}": 10}),
-    Pokemon_Attributes(f"{color_blue}Squirtle{color_default}", "Water", 18, 17, {"Bubble": "Bubble_attack", f"{color_blue}Water Gun{color_default}": 15})
+    Pokemon_Attributes(f"{color_red}Charmander{color_default}", "Fire", 20, 15, {"Scratch": 15, f"{color_red}Ember{color_default}": 999}),
+    Pokemon_Attributes(f"{color_green}Bulbasaur{color_default}", "Grass", 15, 20, {"Tackle": 15, f"{color_green}Vine Whip{color_default}": 999}),
+    Pokemon_Attributes(f"{color_blue}Squirtle{color_default}", "Water", 18, 17, {"Bubble": "Bubble_attack", f"{color_blue}Water Gun{color_default}": 999})
 ]
 
 def enemy_chooses_pokemon():
