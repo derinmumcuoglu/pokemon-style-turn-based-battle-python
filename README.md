@@ -17,4 +17,4 @@ Choose 2 pokemons then strategically choose moves and switch poke considering ty
 ## How to Play (Installation)
 
 - You don't need any external dependencies!
-- Just clone this repository and run pokemon.py
+- Just clone this repository and run "python src/pokemon.py"
